@@ -6,42 +6,33 @@ const droneCalculators = {
     },
 
     recommendSystem: (payloadKg) => {
-        // Recommendations based on industry standard builds for specific payload classes
-        if (payloadKg <= 0.3) {
+        // Core DIY IoT Hardware for ESP32 builds
+        const iotStack = {
+            mcu: "ESP32-WROOM-32 (Dual Core)",
+            imu: "MPU6050 (Accel/Gyro)",
+            regulator: "5V/3A BEC (to power ESP32)",
+            codeBase: "Arduino / ESP-IDF (C++)"
+        };
+
+        if (payloadKg <= 0.4) {
             return { 
-                class: "3.5-inch Micro/Cinewhoop", 
-                motor: "1404 3500KV", 
-                propeller: "3.5x3x3 (3-Blade High-Grip)",
-                esc: "35A 4-in-1", 
-                battery: "4S 850mAh", 
-                dryWeight: 0.18, batWeight: 0.10, thrustMax: 1.4 
-            };
-        } else if (payloadKg <= 0.8) {
-            return { 
-                class: "5-inch Standard/Freestyle", 
-                motor: "2207 1950KV", 
-                propeller: "5x4.3x3 (3-Blade Freestyle)",
-                esc: "50A 4-in-1", 
-                battery: "6S 1300mAh", 
-                dryWeight: 0.42, batWeight: 0.22, thrustMax: 4.8 
-            };
-        } else if (payloadKg <= 2.0) {
-            return { 
-                class: "7-inch Long Range", 
-                motor: "2807 1300KV", 
-                propeller: "7x4x2 (2-Blade High Efficiency)",
-                esc: "60A Single", 
-                battery: "6S 5000mAh", 
-                dryWeight: 0.85, batWeight: 0.75, thrustMax: 9.2 
+                class: "DIY IoT Micro (3-inch)",
+                iot: iotStack,
+                motor: "1204 5000KV", 
+                propeller: "3x2x3 (3-Blade)",
+                esc: "20A 4-in-1 (DShot)",
+                battery: "3S 650mAh",
+                dryWeight: 0.14, batWeight: 0.08, thrustMax: 1.1 
             };
         } else {
             return { 
-                class: "10-inch Heavy Lift", 
-                motor: "3115 900KV", 
-                propeller: "10x4.5x2 (Carbon Fiber 2-Blade)",
-                esc: "80A+", 
-                battery: "6S 10000mAh", 
-                dryWeight: 1.8, batWeight: 2.1, thrustMax: 18.5 
+                class: "DIY IoT Explorer (5-inch)",
+                iot: iotStack,
+                motor: "2207 1950KV", 
+                propeller: "5x4x3 (3-Blade)",
+                esc: "45A 4-in-1 (DShot)",
+                battery: "4S-6S 1300mAh",
+                dryWeight: 0.40, batWeight: 0.20, thrustMax: 4.2 
             };
         }
     }
