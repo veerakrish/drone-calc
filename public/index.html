@@ -1,70 +1,98 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Drone Architect</title>
+    <title>ESP32 Drone Lab</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; background: #111827; color: #f3f4f6; max-width: 900px; margin: 40px auto; padding: 0 20px; }
-        .card { background: #1f2937; padding: 30px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #374151; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
-        .box { background: #374151; padding: 15px; border-radius: 8px; border-top: 3px solid #3b82f6; }
-        input { width: 100%; padding: 12px; background: #111827; border: 1px solid #4b5563; color: white; border-radius: 6px; box-sizing: border-box; }
-        button { background: #3b82f6; color: white; width: 100%; padding: 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        #status-bar { padding: 10px; border-radius: 6px; text-align: center; font-weight: bold; margin-top: 15px; display: none; }
+        :root { --bg: #0f172a; --card: #1e293b; --accent: #10b981; --text: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); max-width: 900px; margin: 40px auto; padding: 20px; }
+        .card { background: var(--card); padding: 25px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .box { background: #0f172a; padding: 15px; border-radius: 8px; border-left: 4px solid var(--accent); }
+        input { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; margin: 10px 0; }
+        button { background: var(--accent); color: #064e3b; width: 100%; padding: 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1.1em; }
+        .badge { background: #334155; padding: 4px 8px; border-radius: 4px; font-size: 0.8em; color: var(--accent); }
+        #iot-guide { background: #064e3b22; border: 1px dashed var(--accent); }
+        canvas { margin-top: 20px; }
     </style>
 </head>
 <body>
-    <h1>Drone Build Recommender</h1>
+    <h1>🛠️ ESP32 Drone Architect</h1>
+    <p>Calculate your hardware and build your own Flight Controller from scratch.</p>
+
     <div class="card">
-        <label>Payload Weight (kg)</label>
-        <input type="number" id="pWeight" step="0.1" placeholder="e.g. 1.2">
-        <button onclick="runApp()">Calculate Setup</button>
-        <div id="status-bar"></div>
+        <label>Expected Payload Weight (kg):</label>
+        <input type="number" id="pWeight" step="0.1" placeholder="e.g. 0.5">
+        <button onclick="calculateBuild()">Generate IoT Blueprint</button>
     </div>
 
-    <div id="ui" style="display:none">
+    <div id="results" style="display:none">
         <div class="card">
-            <h3>Blueprint Recommendations</h3>
+            <h3>1. Required Mechanical Hardware</h3>
             <div class="grid">
-                <div class="box"><strong>Frame:</strong> <div id="rFrame"></div></div>
                 <div class="box"><strong>Motors:</strong> <div id="rMotor"></div></div>
-                <div class="box"><strong>Propeller:</strong> <div id="rProp"></div></div>
+                <div class="box"><strong>Propellers:</strong> <div id="rProp"></div></div>
+                <div class="box"><strong>ESC:</strong> <div id="rEsc"></div></div>
                 <div class="box"><strong>Battery:</strong> <div id="rBat"></div></div>
             </div>
         </div>
-        <div class="card"><canvas id="myChart"></canvas></div>
+
+        <div class="card" id="iot-guide">
+            <h3>2. IoT Embedded Setup (ESP32)</h3>
+            <p>Skip the expensive Flight Controller. Use these components:</p>
+            <div class="grid">
+                <div class="box"><strong>MCU:</strong> <span id="rMcu"></span></div>
+                <div class="box"><strong>IMU:</strong> <span id="rImu"></span></div>
+            </div>
+            <h4 style="margin-top:20px;">Wiring Pinout (ESP32 V1)</h4>
+            <ul style="font-size: 0.9em; line-height: 1.8;">
+                <li><strong>I2C Sensors:</strong> SDA -> Pin 21 | SCL -> Pin 22</li>
+                <li><strong>Motor PWM/DShot:</strong> M1->P13, M2->P12, M3->P14, M4->P27</li>
+                <li><strong>RC Receiver (ELRS):</strong> TX -> Pin 16 | RX -> Pin 17</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h3>3. Flight Time Analysis</h3>
+            <canvas id="timeChart"></canvas>
+        </div>
     </div>
 
     <script>
-        let chart;
-        async function runApp() {
-            const val = document.getElementById('pWeight').value;
+        let myChart;
+        async function calculateBuild() {
+            const p = document.getElementById('pWeight').value;
             const res = await fetch('/api/recommend', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ payloadWeight: val })
+                body: JSON.stringify({ payloadWeight: p })
             });
             const data = await res.json();
 
-            document.getElementById('ui').style.display = 'block';
-            document.getElementById('rFrame').innerText = data.recommendation.class;
+            document.getElementById('results').style.display = 'block';
             document.getElementById('rMotor').innerText = data.recommendation.motor;
             document.getElementById('rProp').innerText = data.recommendation.propeller;
+            document.getElementById('rEsc').innerText = data.recommendation.esc;
             document.getElementById('rBat').innerText = data.recommendation.battery;
+            document.getElementById('rMcu').innerText = data.recommendation.iot.mcu;
+            document.getElementById('rImu').innerText = data.recommendation.iot.imu;
 
-            const sb = document.getElementById('status-bar');
-            sb.style.display = 'block';
-            sb.innerText = `${data.analysis.status} (TWR: ${data.analysis.twr}:1)`;
-            sb.style.backgroundColor = data.analysis.statusColor;
-
-            const ctx = document.getElementById('myChart').getContext('2d');
-            if (chart) chart.destroy();
-            chart = new Chart(ctx, {
+            const ctx = document.getElementById('timeChart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels: data.chartData.payloadPoints,
-                    datasets: [{ label: 'Minutes', data: data.chartData.timePoints, borderColor: '#3b82f6', tension: 0.3 }]
-                }
+                    datasets: [{
+                        label: 'Est. Minutes of Flight',
+                        data: data.chartData.timePoints,
+                        borderColor: '#10b981',
+                        tension: 0.3,
+                        fill: true,
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)'
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true } } }
             });
         }
     </script>
